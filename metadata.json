@@ -1,0 +1,6 @@
+{
+  "name": "Aether AI",
+  "description": "Unified AI workspace combining real-time Gemini chat, coding assistance, image studio, document analysis, credits, and subscription dashboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

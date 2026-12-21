@@ -1,0 +1,198 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account, subscription tier, monthly AI usage limits, virtual coins, and gift status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "email": { "type": "string", "description": "Verified Google account email." },
+        "displayName": { "type": "string", "description": "Display name." },
+        "photoUrl": { "type": "string", "description": "Optional profile image URL." },
+        "plan": { "type": "string", "enum": ["FREE", "STARTER", "PRO", "ULTRA"] },
+        "planStatus": { "type": "string", "enum": ["active", "gifted", "expired"] },
+        "giftedBy": { "type": "string", "description": "Admin email if subscription was gifted." },
+        "giftNote": { "type": "string", "description": "Optional personal gift note." },
+        "giftExpiresAt": { "type": "string", "description": "Optional ISO expiry date for gift or plan." },
+        "giftGrantId": { "type": "string", "description": "Optional claimed gift grant document ID." },
+        "imagesUsed": { "type": "integer" },
+        "imageLimit": { "type": "integer" },
+        "videosUsed": { "type": "integer" },
+        "videoLimit": { "type": "integer" },
+        "chatsUsed": { "type": "integer" },
+        "chatLimit": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "dailyClaimDate": { "type": "string", "description": "YYYY-MM-DD of last daily coin claim." },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "email", "displayName", "plan", "planStatus", "imagesUsed", "imageLimit", "videosUsed", "videoLimit", "chatsUsed", "chatLimit", "coins", "dailyClaimDate", "role", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "AI chat conversation metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "modelId": { "type": "string" },
+        "lastMessagePreview": { "type": "string" },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "modelId", "lastMessagePreview", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single user or AI message inside a conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "text": { "type": "string" },
+        "attachmentLabel": { "type": "string" },
+        "modelId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "role", "text", "createdAt"]
+    },
+    "GeneratedImage": {
+      "title": "GeneratedImage",
+      "description": "History entry for AI Image Studio generations.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "prompt": { "type": "string" },
+        "style": { "type": "string" },
+        "aspectRatio": { "type": "string" },
+        "resolution": { "type": "string" },
+        "mode": { "type": "string" },
+        "localPath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "prompt", "style", "aspectRatio", "resolution", "mode", "localPath", "createdAt"]
+    },
+    "CreditLog": {
+      "title": "CreditLog",
+      "description": "History ledger for virtual coins, credits, upgrades, and gifted plans.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "kind": { "type": "string", "enum": ["coin", "image_credit", "video_credit", "gift", "plan_upgrade"] },
+        "delta": { "type": "integer" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "kind", "delta", "reason", "createdAt"]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "UPI payment verification request sent to anurag.k008@ptyes and reviewed by admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "requestedPlan": { "type": "string", "enum": ["STARTER", "PRO", "ULTRA"] },
+        "amountInr": { "type": "integer" },
+        "upiId": { "type": "string" },
+        "utrNumber": { "type": "string" },
+        "couponCode": { "type": "string" },
+        "originalAmountInr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "userEmail", "userName", "requestedPlan", "amountInr", "upiId", "utrNumber", "status", "createdAt", "updatedAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Discount coupon created by admin and validated server-side during UPI checkout.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "discountPercent": { "type": "integer" },
+        "maxUses": { "type": "integer" },
+        "usedCount": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["code", "discountPercent", "maxUses", "usedCount", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "GiftGrant": {
+      "title": "GiftGrant",
+      "description": "Free subscription gift issued by admin to a specific email or user UID.",
+      "type": "object",
+      "properties": {
+        "recipientEmail": { "type": "string" },
+        "recipientUid": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "plan": { "type": "string", "enum": ["STARTER", "PRO", "ULTRA"] },
+        "durationDays": { "type": "integer" },
+        "expiresAt": { "type": "string" },
+        "note": { "type": "string" },
+        "giftedBy": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "claimed", "revoked"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["recipientEmail", "plan", "durationDays", "expiresAt", "giftedBy", "status", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Promotional announcement published by admin for all users.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["title", "message", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile, subscription plan, monthly limits, and virtual coins."
+    },
+    "/users/{userId}/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User's AI conversations."
+    },
+    "/users/{userId}/conversations/{convId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user's AI conversation."
+    },
+    "/users/{userId}/generatedImages/{imageId}": {
+      "schema": { "$ref": "#/entities/GeneratedImage" },
+      "description": "User's AI Image Studio history metadata."
+    },
+    "/users/{userId}/creditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CreditLog" },
+      "description": "User's virtual coin and credit transaction ledger."
+    },
+    "/paymentRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PaymentRequest" },
+      "description": "UPI payment verification requests reviewed by admin."
+    },
+    "/giftGrants/{giftId}": {
+      "schema": { "$ref": "#/entities/GiftGrant" },
+      "description": "Admin-issued free AI subscription gifts."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Global announcements managed by admin."
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Discount coupons managed by admin and verified during UPI checkout."
+    }
+  }
+}

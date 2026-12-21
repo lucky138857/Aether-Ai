@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Aether AI</string>
+    <string name="brand_tagline">Unified AI Workspace</string>
+    <string name="merchant_upi_id">anurag.k008@ptyes</string>
+    <string name="merchant_upi_name">Aether AI</string>
+    <string name="admin_email">luckykumar222637@gmail.com</string>
+    <string name="sign_in_with_google">Continue with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_code">Code</string>
+    <string name="nav_docs">Docs</string>
+    <string name="nav_hub">Hub</string>
+    <string name="nav_admin">Admin</string>
+    <string name="plans_title">Subscription Plans</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>

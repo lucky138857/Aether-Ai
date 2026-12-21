@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Aether AI — Owner Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #162038;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --coral: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(34,211,238,0.12), transparent 45%),
+                  radial-gradient(circle at 90% 10%, rgba(129,140,248,0.12), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    h1,h2,h3 { font-family: 'Space Grotesk', system-ui, sans-serif; margin: 0; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px; }
+    .card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      backdrop-filter: blur(12px);
+    }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .grid { display: grid; gap: 12px; }
+    .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 18px 0; }
+    .kpi {
+      border-radius: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .kpi .val { font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; }
+    .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:active { transform: scale(0.98); }
+    .btn-cyan { background: var(--cyan); color: #06131c; }
+    .btn-emerald { background: var(--emerald); color: #041d15; }
+    .btn-coral { background: rgba(251,113,133,0.16); color: var(--coral); border: 1px solid rgba(251,113,133,0.45); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 18px; }
+    .tab {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active { background: rgba(34,211,238,0.16); color: var(--cyan); border-color: var(--cyan); }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .b-cyan { background: rgba(34,211,238,0.16); color: var(--cyan); }
+    .b-emerald { background: rgba(52,211,153,0.16); color: var(--emerald); }
+    .b-amber { background: rgba(251,191,36,0.16); color: var(--amber); }
+    .b-coral { background: rgba(251,113,133,0.16); color: var(--coral); }
+    .b-indigo { background: rgba(129,140,248,0.16); color: var(--indigo); }
+    .item-list { display: grid; gap: 10px; margin-top: 12px; }
+    .item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--cyan);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      max-width: 360px;
+      z-index: 100;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(3,6,12,0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 90;
+    }
+    .modal { width: 100%; max-width: 440px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .small { font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <div class="row between" style="margin-bottom: 18px;">
+      <div>
+        <div class="row" style="gap: 10px;">
+          <h1 style="font-size: 24px;">Aether AI <span style="color: var(--cyan);">Admin</span></h1>
+          <span class="badge b-indigo">LINKED LIVE</span>
+        </div>
+        <div class="muted small mono">Owner: luckykumar222637@gmail.com • UPI: anurag.k008@ptyes</div>
+      </div>
+      <div class="row">
+        <button id="configBtn" class="btn btn-ghost">Firebase Config</button>
+        <button id="signOutBtn" class="btn btn-coral hidden">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- Setup Screen -->
+    <div id="setupView" class="card hidden" style="max-width: 560px; margin: 40px auto;">
+      <h2 style="margin-bottom: 6px;">Connect to Aether AI Firebase</h2>
+      <p class="muted" style="margin-top: 0;">
+        Paste your Firebase <strong>Web App</strong> <code>apiKey</code> and <code>appId</code> from Firebase Console → Project Settings.
+        Stored only in this browser's <code>localStorage</code>.
+      </p>
+      <div class="grid" style="gap: 10px;">
+        <div><label>Project ID</label><input id="cfgProjectId" value="gen-lang-client-0392064509" /></div>
+        <div><label>Firestore Named Database ID</label><input id="cfgDbId" value="ai-studio-android-aetherai-82f1711e-4ced-4423-8882-738ff25fe41e" /></div>
+        <div><label>Auth Domain</label><input id="cfgAuthDomain" value="gen-lang-client-0392064509.firebaseapp.com" /></div>
+        <div><label>Storage Bucket</label><input id="cfgBucket" value="gen-lang-client-0392064509.firebasestorage.app" /></div>
+        <div><label>Messaging Sender ID</label><input id="cfgSenderId" value="514246311359" /></div>
+        <div><label>Web API Key (required)</label><input id="cfgApiKey" placeholder="AIza..." /></div>
+        <div><label>Web App ID (required)</label><input id="cfgAppId" placeholder="1:514246311359:web:..." /></div>
+      </div>
+      <div class="row" style="margin-top: 14px; justify-content: flex-end;">
+        <button id="saveCfgBtn" class="btn btn-cyan">Save &amp; Connect</button>
+      </div>
+    </div>
+
+    <!-- Auth Gate -->
+    <div id="authView" class="card hidden" style="max-width: 460px; margin: 56px auto; text-align: center;">
+      <h2 style="margin-bottom: 8px;">Owner Verification Required</h2>
+      <p class="muted">This standalone admin panel is strictly locked to <strong class="mono">luckykumar222637@gmail.com</strong>.</p>
+      <div id="authError" class="badge b-coral hidden" style="margin-bottom: 12px; display: block;"></div>
+      <button id="googleSignInBtn" class="btn btn-cyan" style="width: 100%; justify-content: center; margin-top: 8px;">
+        Sign in with Google
+      </button>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashView" class="hidden">
+      <div class="kpi-grid grid">
+        <div class="kpi"><div class="val" id="kpiUsers" style="color:var(--cyan);">0</div><div class="lbl">Total Users</div></div>
+        <div class="kpi"><div class="val" id="kpiPaid" style="color:var(--indigo);">0</div><div class="lbl">Paid Subscribers</div></div>
+        <div class="kpi"><div class="val" id="kpiGifted" style="color:var(--emerald);">0</div><div class="lbl">Gifted Plans</div></div>
+        <div class="kpi"><div class="val" id="kpiPending" style="color:var(--amber);">0</div><div class="lbl">Pending UPI</div></div>
+        <div class="kpi"><div class="val" id="kpiRevenue" style="color:var(--emerald);">₹0</div><div class="lbl">Verified Revenue</div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="users">Users</button>
+        <button class="tab" data-tab="gifts">Free Gifts</button>
+        <button class="tab" data-tab="payments">UPI Approvals (<span id="pendingTabCount">0</span>)</button>
+        <button class="tab" data-tab="coupons">Coupons</button>
+        <button class="tab" data-tab="alerts">Announcements</button>
+      </div>
+
+      <!-- USERS TAB -->
+      <section id="tab-users">
+        <input id="userSearch" placeholder="Search users by name or Gmail..." />
+        <div id="usersList" class="item-list"></div>
+      </section>
+
+      <!-- GIFTS TAB -->
+      <section id="tab-gifts" class="hidden">
+        <div class="card" style="border-color: rgba(52,211,153,0.45);">
+          <h3 style="margin-bottom: 4px; color: var(--emerald);">Gift Free AI Subscription</h3>
+          <p class="muted small" style="margin-top: 0;">If the recipient already has an account, it activates immediately; otherwise it activates when they sign in to Aether AI.</p>
+          <div class="form-grid">
+            <div><label>Recipient Gmail</label><input id="giftEmail" placeholder="friend@gmail.com" /></div>
+            <div>
+              <label>Plan</label>
+              <select id="giftPlan">
+                <option value="STARTER">Starter (₹199)</option>
+                <option value="PRO" selected>Pro (₹499)</option>
+                <option value="ULTRA">Ultra (₹999)</option>
+              </select>
+            </div>
+            <div>
+              <label>Duration</label>
+              <select id="giftDays">
+                <option value="7">7 Days</option>
+                <option value="30" selected>30 Days</option>
+                <option value="90">90 Days</option>
+                <option value="365">365 Days</option>
+              </select>
+            </div>
+            <div><label>Personal Note (optional)</label><input id="giftNote" placeholder="VIP welcome gift!" /></div>
+          </div>
+          <button id="sendGiftBtn" class="btn btn-emerald" style="margin-top: 12px;">Send Free Gift</button>
+        </div>
+        <div id="giftsList" class="item-list"></div>
+      </section>
+
+      <!-- PAYMENTS TAB -->
+      <section id="tab-payments" class="hidden">
+        <div id="paymentsList" class="item-list"></div>
+      </section>
+
+      <!-- COUPONS TAB -->
+      <section id="tab-coupons" class="hidden">
+        <div class="card" style="border-color: rgba(129,140,248,0.45);">
+          <h3 style="margin-bottom: 10px; color: var(--indigo);">Create Discount Coupon</h3>
+          <div class="form-grid">
+            <div><label>Code (A-Z, 0-9)</label><input id="couponCode" placeholder="WELCOME20" style="text-transform:uppercase;" /></div>
+            <div><label>Discount % (1–90)</label><input id="couponPct" type="number" min="1" max="90" value="20" /></div>
+            <div><label>Max Uses</label><input id="couponMax" type="number" min="1" max="100000" value="50" /></div>
+          </div>
+          <button id="createCouponBtn" class="btn btn-cyan" style="margin-top: 12px;">Create Coupon</button>
+        </div>
+        <div id="couponsList" class="item-list"></div>
+      </section>
+
+      <!-- ALERTS TAB -->
+      <section id="tab-alerts" class="hidden">
+        <div class="card">
+          <h3 style="margin-bottom: 10px; color: var(--cyan);">Publish Live Announcement</h3>
+          <div class="grid" style="gap: 10px;">
+            <div><label>Title</label><input id="alertTitle" placeholder="New update live!" /></div>
+            <div><label>Message</label><textarea id="alertMsg" rows="2" placeholder="Message shown inside Aether AI app..."></textarea></div>
+          </div>
+          <button id="publishAlertBtn" class="btn btn-cyan" style="margin-top: 12px;">Publish to All Users</button>
+        </div>
+        <div id="alertsList" class="item-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Gift Modal for Existing User -->
+  <div id="giftModal" class="modal-bg hidden">
+    <div class="card modal">
+      <h3 style="margin-bottom: 4px;">Gift Free Plan</h3>
+      <div id="giftModalUser" class="muted small" style="margin-bottom: 12px;"></div>
+      <div class="grid" style="gap: 10px;">
+        <div>
+          <label>Plan</label>
+          <select id="mGiftPlan">
+            <option value="STARTER">Starter</option>
+            <option value="PRO" selected>Pro</option>
+            <option value="ULTRA">Ultra</option>
+          </select>
+        </div>
+        <div>
+          <label>Duration</label>
+          <select id="mGiftDays">
+            <option value="7">7 Days</option>
+            <option value="30" selected>30 Days</option>
+            <option value="90">90 Days</option>
+            <option value="365">365 Days</option>
+          </select>
+        </div>
+        <div><label>Note (optional)</label><input id="mGiftNote" placeholder="Enjoy free access!" /></div>
+      </div>
+      <div class="row" style="margin-top: 14px; justify-content: flex-end;">
+        <button id="mGiftCancel" class="btn btn-ghost">Cancel</button>
+        <button id="mGiftConfirm" class="btn btn-emerald">Activate Free Gift</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc,
+      writeBatch, runTransaction, query, where, limit, getDocs, increment, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const ADMIN_EMAIL = "luckykumar222637@gmail.com";
+    const STORAGE_KEY = "aether_admin_fb_config_v1";
+    const PLANS = {
+      FREE:    { imageLimit: 10,  videoLimit: 5,  chatLimit: 100 },
+      STARTER: { imageLimit: 50,  videoLimit: 10, chatLimit: 500 },
+      PRO:     { imageLimit: 200, videoLimit: 25, chatLimit: 2000 },
+      ULTRA:   { imageLimit: 500, videoLimit: 50, chatLimit: 10000 }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const todayIso = () => new Date().toISOString().slice(0, 10);
+    const expiryIso = (days) => {
+      const d = new Date();
+      d.setDate(d.getDate() + Math.max(1, Math.min(3650, Number(days) || 30)));
+      return d.toISOString().slice(0, 10);
+    };
+
+    let toastTimer;
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 3600);
+    }
+
+    function loadConfig() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch { return null; }
+    }
+    function saveConfigObj(cfg) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    }
+
+    function showView(id) {
+      ["setupView", "authView", "dashView"].forEach(v => $(v).classList.toggle("hidden", v !== id));
+    }
+
+    let app, auth, db, unsubs = [];
+    let allUsers = [], allPayments = [], allGifts = [], allCoupons = [], allAlerts = [];
+    let modalUser = null;
+
+    function clearSubs() {
+      unsubs.forEach(u => { try { u(); } catch {} });
+      unsubs = [];
+    }
+
+    function openSetup(existing) {
+      clearSubs();
+      if (existing) {
+        $("cfgProjectId").value = existing.projectId || "gen-lang-client-0392064509";
+        $("cfgDbId").value = existing.databaseId || "ai-studio-android-aetherai-82f1711e-4ced-4423-8882-738ff25fe41e";
+        $("cfgAuthDomain").value = existing.authDomain || "gen-lang-client-0392064509.firebaseapp.com";
+        $("cfgBucket").value = existing.storageBucket || "gen-lang-client-0392064509.firebasestorage.app";
+        $("cfgSenderId").value = existing.messagingSenderId || "514246311359";
+        $("cfgApiKey").value = existing.apiKey || "";
+        $("cfgAppId").value = existing.appId || "";
+      }
+      showView("setupView");
+    }
+
+    $("configBtn").onclick = () => openSetup(loadConfig());
+    $("saveCfgBtn").onclick = () => {
+      const cfg = {
+        projectId: $("cfgProjectId").value.trim(),
+        databaseId: $("cfgDbId").value.trim(),
+        authDomain: $("cfgAuthDomain").value.trim(),
+        storageBucket: $("cfgBucket").value.trim(),
+        messagingSenderId: $("cfgSenderId").value.trim(),
+        apiKey: $("cfgApiKey").value.trim(),
+        appId: $("cfgAppId").value.trim()
+      };
+      if (!cfg.apiKey || !cfg.appId || !cfg.projectId || !cfg.databaseId) {
+        toast("Enter Web API Key, Web App ID, Project ID, and Database ID.");
+        return;
+      }
+      saveConfigObj(cfg);
+      location.reload();
+    };
+
+    const cfg = loadConfig();
+    if (!cfg || !cfg.apiKey || !cfg.appId) {
+      openSetup(cfg);
+    } else {
+      boot(cfg);
+    }
+
+    function boot(config) {
+      app = initializeApp({
+        apiKey: config.apiKey,
+        authDomain: config.authDomain,
+        projectId: config.projectId,
+        storageBucket: config.storageBucket,
+        messagingSenderId: config.messagingSenderId,
+        appId: config.appId
+      });
+      auth = getAuth(app);
+      db = getFirestore(app, config.databaseId);
+
+      $("googleSignInBtn").onclick = async () => {
+        $("authError").classList.add("hidden");
+        try {
+          await signInWithPopup(auth, new GoogleAuthProvider());
+        } catch (err) {
+          $("authError").textContent = err.message;
+          $("authError").classList.remove("hidden");
+        }
+      };
+      $("signOutBtn").onclick = async () => {
+        clearSubs();
+        await signOut(auth);
+      };
+
+      onAuthStateChanged(auth, async (user) => {
+        clearSubs();
+        if (!user) {
+          $("signOutBtn").classList.add("hidden");
+          showView("authView");
+          return;
+        }
+        const ok = (user.email || "").toLowerCase() === ADMIN_EMAIL && user.emailVerified;
+        if (!ok) {
+          await signOut(auth);
+          $("authError").textContent = `Access denied for ${user.email}. Strictly locked to ${ADMIN_EMAIL}.`;
+          $("authError").classList.remove("hidden");
+          showView("authView");
+          return;
+        }
+        $("signOutBtn").classList.remove("hidden");
+        showView("dashView");
+        attachStreams();
+      });
+    }
+
+    function attachStreams() {
+      const sortSec = (a, b) => ((b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+      unsubs.push(onSnapshot(collection(db, "users"), snap => {
+        allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(sortSec);
+        renderKpis(); renderUsers();
+      }, e => toast("Users error: " + e.message)));
+
+      unsubs.push(onSnapshot(collection(db, "paymentRequests"), snap => {
+        allPayments = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(sortSec);
+        renderKpis(); renderPayments();
+      }, e => toast("Payments error: " + e.message)));
+
+      unsubs.push(onSnapshot(collection(db, "giftGrants"), snap => {
+        allGifts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(sortSec);
+        renderGifts();
+      }, e => toast("Gifts error: " + e.message)));
+
+      unsubs.push(onSnapshot(collection(db, "coupons"), snap => {
+        allCoupons = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(sortSec);
+        renderCoupons();
+      }, e => toast("Coupons error: " + e.message)));
+
+      unsubs.push(onSnapshot(collection(db, "announcements"), snap => {
+        allAlerts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(sortSec);
+        renderAlerts();
+      }, e => toast("Alerts error: " + e.message)));
+    }
+
+    function renderKpis() {
+      const paid = allUsers.filter(u => u.plan !== "FREE" && u.planStatus !== "gifted").length;
+      const gifted = allUsers.filter(u => u.planStatus === "gifted").length;
+      const pending = allPayments.filter(p => p.status === "pending").length;
+      const rev = allPayments.filter(p => p.status === "approved").reduce((s, p) => s + Number(p.amountInr || 0), 0);
+      $("kpiUsers").textContent = allUsers.length;
+      $("kpiPaid").textContent = paid;
+      $("kpiGifted").textContent = gifted;
+      $("kpiPending").textContent = pending;
+      $("pendingTabCount").textContent = pending;
+      $("kpiRevenue").textContent = "₹" + rev;
+    }
+
+    function renderUsers() {
+      const q = $("userSearch").value.trim().toLowerCase();
+      const rows = allUsers.filter(u => !q || (u.email || "").toLowerCase().includes(q) || (u.displayName || "").toLowerCase().includes(q));
+      $("usersList").innerHTML = rows.length ? rows.map(u => {
+        const exp = u.giftExpiresAt ? ` • Exp: ${esc(u.giftExpiresAt)}` : "";
+        const isExpired = u.plan !== "FREE" && u.giftExpiresAt && u.giftExpiresAt < todayIso();
+        const badgeCls = isExpired ? "b-coral" : (u.planStatus === "gifted" ? "b-emerald" : (u.plan === "FREE" ? "b-indigo" : "b-cyan"));
+        const uid = esc(u.userId || u.id);
+        return `
+          <div class="item">
+            <div class="row between">
+              <div>
+                <strong>${esc(u.displayName)}</strong>
+                <div class="muted small">${esc(u.email)}</div>
+              </div>
+              <span class="badge ${badgeCls}">${esc(u.plan)}${u.planStatus === "gifted" ? " (GIFT)" : ""}${isExpired ? " EXPIRED" : ""}</span>
+            </div>
+            <div class="muted small mono" style="margin: 8px 0;">
+              Imgs: ${u.imagesUsed || 0}/${u.imageLimit || 10} • Chats: ${u.chatsUsed || 0}/${u.chatLimit || 100} • Coins: ${u.coins || 0}${exp}
+            </div>
+            <div class="row">
+              <button class="btn btn-emerald" data-act="gift" data-uid="${uid}">Gift Free</button>
+              <button class="btn btn-ghost" data-act="coins" data-uid="${uid}">+100 Coins</button>
+              <select style="width:auto;" data-act="plan" data-uid="${uid}">
+                <option value="">Set Plan…</option>
+                ${["FREE","STARTER","PRO","ULTRA"].map(p => `<option value="${p}">${p}</option>`).join("")}
+              </select>
+            </div>
+          </div>`;
+      }).join("") : `<div class="muted">No matching users.</div>`;
+    }
+
+    $("userSearch").oninput = renderUsers;
+    $("usersList").onclick = async (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const u = allUsers.find(x => (x.userId || x.id) === btn.dataset.uid);
+      if (!u) return;
+      if (btn.dataset.act === "gift") {
+        modalUser = u;
+        $("giftModalUser").textContent = `${u.displayName} (${u.email})`;
+        $("giftModal").classList.remove("hidden");
+      } else if (btn.dataset.act === "coins") {
+        try {
+          const batch = writeBatch(db);
+          const uRef = doc(db, "users", u.userId || u.id);
+          const lRef = doc(collection(uRef, "creditLogs"));
+          batch.update(uRef, { coins: increment(100), updatedAt: serverTimestamp() });
+          batch.set(lRef, { userId: u.userId || u.id, kind: "coin", delta: 100, reason: "Admin web coin bonus", createdAt: serverTimestamp() });
+          await batch.commit();
+          toast(`Added +100 coins to ${u.displayName}`);
+        } catch (err) { toast(err.message); }
+      }
+    };
+    $("usersList").onchange = async (e) => {
+      const sel = e.target.closest("select[data-act='plan']");
+      if (!sel || !sel.value) return;
+      const u = allUsers.find(x => (x.userId || x.id) === sel.dataset.uid);
+      const tier = sel.value;
+      sel.value = "";
+      if (!u) return;
+      try {
+        const lim = PLANS[tier];
+        const batch = writeBatch(db);
+        const uRef = doc(db, "users", u.userId || u.id);
+        const lRef = doc(collection(uRef, "creditLogs"));
+        const upd = {
+          plan: tier, planStatus: "active",
+          imageLimit: lim.imageLimit, videoLimit: lim.videoLimit, chatLimit: lim.chatLimit,
+          imagesUsed: 0, videosUsed: 0, chatsUsed: 0, updatedAt: serverTimestamp()
+        };
+        if (tier !== "FREE") upd.giftExpiresAt = expiryIso(30);
+        batch.update(uRef, upd);
+        batch.set(lRef, { userId: u.userId || u.id, kind: "plan_upgrade", delta: lim.imageLimit, reason: `Admin web set plan to ${tier}`, createdAt: serverTimestamp() });
+        await batch.commit();
+        toast(`Updated ${u.displayName} to ${tier}`);
+      } catch (err) { toast(err.message); }
+    };
+
+    async function giftExistingUser(u, plan, days, note) {
+      const lim = PLANS[plan];
+      const exp = expiryIso(days);
+      const uid = u.userId || u.id;
+      const uRef = doc(db, "users", uid);
+      const gRef = doc(collection(db, "giftGrants"));
+      const lRef = doc(collection(uRef, "creditLogs"));
+      const batch = writeBatch(db);
+      const upd = {
+        plan, planStatus: "gifted",
+        imageLimit: lim.imageLimit, videoLimit: lim.videoLimit, chatLimit: lim.chatLimit,
+        imagesUsed: 0, videosUsed: 0, chatsUsed: 0,
+        giftedBy: ADMIN_EMAIL, giftExpiresAt: exp, giftGrantId: gRef.id, updatedAt: serverTimestamp()
+      };
+      if (note) upd.giftNote = note.slice(0, 300);
+      batch.update(uRef, upd);
+      const gPayload = {
+        recipientEmail: (u.email || "").toLowerCase(),
+        recipientUid: uid, recipientName: (u.displayName || "").slice(0, 120),
+        plan, durationDays: Number(days), expiresAt: exp,
+        giftedBy: ADMIN_EMAIL, status: "claimed", createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      };
+      if (note) gPayload.note = note.slice(0, 300);
+      batch.set(gRef, gPayload);
+      batch.set(lRef, { userId: uid, kind: "gift", delta: lim.imageLimit, reason: `Free ${plan} gifted via web admin (${days}d)`, createdAt: serverTimestamp() });
+      await batch.commit();
+    }
+
+    $("mGiftCancel").onclick = () => $("giftModal").classList.add("hidden");
+    $("mGiftConfirm").onclick = async () => {
+      if (!modalUser) return;
+      try {
+        await giftExistingUser(modalUser, $("mGiftPlan").value, $("mGiftDays").value, $("mGiftNote").value.trim());
+        toast(`Gifted free ${$("mGiftPlan").value} to ${modalUser.email}`);
+        $("giftModal").classList.add("hidden");
+      } catch (err) { toast(err.message); }
+    };
+
+    $("sendGiftBtn").onclick = async () => {
+      const email = $("giftEmail").value.trim().toLowerCase();
+      const plan = $("giftPlan").value;
+      const days = Number($("giftDays").value);
+      const note = $("giftNote").value.trim();
+      if (!email.includes("@")) return toast("Enter a valid email address.");
+      try {
+        const matched = allUsers.find(u => (u.email || "").toLowerCase() === email);
+        if (matched) {
+          await giftExistingUser(matched, plan, days, note);
+        } else {
+          const payload = {
+            recipientEmail: email, plan, durationDays: days, expiresAt: expiryIso(days),
+            giftedBy: ADMIN_EMAIL, status: "pending", createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+          };
+          if (note) payload.note = note.slice(0, 300);
+          await setDoc(doc(collection(db, "giftGrants")), payload);
+        }
+        $("giftEmail").value = ""; $("giftNote").value = "";
+        toast(`Free ${plan} gift issued to ${email}`);
+      } catch (err) { toast(err.message); }
+    };
+
+    function renderGifts() {
+      $("giftsList").innerHTML = allGifts.length ? allGifts.map(g => {
+        const cls = g.status === "claimed" ? "b-emerald" : (g.status === "revoked" ? "b-coral" : "b-amber");
+        return `
+          <div class="item row between">
+            <div>
+              <strong>${esc(g.recipientEmail)}</strong>
+              <div class="muted small">${esc(g.plan)} • ${g.durationDays}d • Exp ${esc(g.expiresAt)}${g.note ? ` • "${esc(g.note)}"` : ""}</div>
+            </div>
+            <div class="row">
+              <span class="badge ${cls}">${esc(g.status).toUpperCase()}</span>
+              ${g.status === "pending" ? `<button class="btn btn-coral" data-revoke="${esc(g.id)}">Revoke</button>` : ""}
+            </div>
+          </div>`;
+      }).join("") : `<div class="muted">No gifts issued yet.</div>`;
+    }
+    $("giftsList").onclick = async (e) => {
+      const btn = e.target.closest("button[data-revoke]");
+      if (!btn) return;
+      try {
+        await updateDoc(doc(db, "giftGrants", btn.dataset.revoke), { status: "revoked", updatedAt: serverTimestamp() });
+        toast("Gift revoked.");
+      } catch (err) { toast(err.message); }
+    };
+
+    function renderPayments() {
+      $("paymentsList").innerHTML = allPayments.length ? allPayments.map(p => {
+        const cls = p.status === "approved" ? "b-emerald" : (p.status === "rejected" ? "b-coral" : "b-amber");
+        const couponInfo = p.couponCode ? ` • Coupon: ${esc(p.couponCode)} (MRP ₹${p.originalAmountInr || p.amountInr})` : "";
+        return `
+          <div class="item">
+            <div class="row between">
+              <div>
+                <strong>${esc(p.userName)} • ${esc(p.requestedPlan)} (₹${p.amountInr})</strong>
+                <div class="muted small">${esc(p.userEmail)}${couponInfo}</div>
+                <div class="mono small" style="color: var(--cyan); margin-top: 2px;">UTR: ${esc(p.utrNumber)}</div>
+              </div>
+              <span class="badge ${cls}">${esc(p.status).toUpperCase()}</span>
+            </div>
+            ${p.status === "pending" ? `
+              <div class="row" style="margin-top: 10px;">
+                <button class="btn btn-emerald" data-pay-act="approve" data-pid="${esc(p.id)}">Approve &amp; Activate 30d</button>
+                <button class="btn btn-coral" data-pay-act="reject" data-pid="${esc(p.id)}">Reject</button>
+              </div>` : ""}
+          </div>`;
+      }).join("") : `<div class="muted">No UPI payment requests yet.</div>`;
+    }
+    $("paymentsList").onclick = async (e) => {
+      const btn = e.target.closest("button[data-pay-act]");
+      if (!btn) return;
+      const p = allPayments.find(x => x.id === btn.dataset.pid);
+      if (!p) return;
+      const approve = btn.dataset.payAct === "approve";
+      try {
+        await runTransaction(db, async (tx) => {
+          const pRef = doc(db, "paymentRequests", p.id);
+          const snap = await tx.get(pRef);
+          if (snap.data().status !== "pending") throw new Error("Already reviewed: " + snap.data().status);
+          tx.update(pRef, {
+            status: approve ? "approved" : "rejected",
+            reviewedBy: ADMIN_EMAIL,
+            adminNote: approve ? "UPI verified via web admin" : "UTR not matched",
+            updatedAt: serverTimestamp()
+          });
+          if (approve) {
+            const lim = PLANS[p.requestedPlan];
+            const uRef = doc(db, "users", p.userId);
+            const lRef = doc(collection(uRef, "creditLogs"));
+            tx.update(uRef, {
+              plan: p.requestedPlan, planStatus: "active",
+              imageLimit: lim.imageLimit, videoLimit: lim.videoLimit, chatLimit: lim.chatLimit,
+              imagesUsed: 0, videosUsed: 0, chatsUsed: 0,
+              giftExpiresAt: expiryIso(30), updatedAt: serverTimestamp()
+            });
+            tx.set(lRef, {
+              userId: p.userId, kind: "plan_upgrade", delta: lim.imageLimit,
+              reason: `UPI verified (UTR ${p.utrNumber}) — ${p.requestedPlan} active 30d`,
+              createdAt: serverTimestamp()
+            });
+          }
+        });
+        toast(approve ? `Approved ${p.requestedPlan} for ${p.userName}!` : "Payment rejected.");
+      } catch (err) { toast(err.message); }
+    };
+
+    $("createCouponBtn").onclick = async () => {
+      const code = $("couponCode").value.trim().toUpperCase();
+      const pct = Math.max(1, Math.min(90, Number($("couponPct").value) || 10));
+      const maxUses = Math.max(1, Math.min(100000, Number($("couponMax").value) || 50));
+      if (!/^[A-Z0-9_\-]{3,32}$/.test(code)) return toast("Use 3–32 uppercase letters, digits, _ or -.");
+      try {
+        await setDoc(doc(db, "coupons", code), {
+          code, discountPercent: pct, maxUses, usedCount: 0,
+          active: true, createdBy: ADMIN_EMAIL, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+        });
+        $("couponCode").value = "";
+        toast(`Coupon ${code} created (${pct}% off).`);
+      } catch (err) { toast(err.message); }
+    };
+    function renderCoupons() {
+      $("couponsList").innerHTML = allCoupons.length ? allCoupons.map(c => `
+        <div class="item row between">
+          <div>
+            <strong class="mono" style="color:${c.active ? "var(--cyan)" : "var(--muted)"};">${esc(c.code)} — ${c.discountPercent}% OFF</strong>
+            <div class="muted small">Used ${c.usedCount} / ${c.maxUses} • ${c.active ? "ACTIVE" : "PAUSED"}</div>
+          </div>
+          <div class="row">
+            <button class="btn btn-ghost" data-toggle="${esc(c.code)}" data-next="${!c.active}">${c.active ? "Pause" : "Resume"}</button>
+            <button class="btn btn-coral" data-del-coupon="${esc(c.code)}">Delete</button>
+          </div>
+        </div>`).join("") : `<div class="muted">No coupons created yet.</div>`;
+    }
+    $("couponsList").onclick = async (e) => {
+      const t = e.target.closest("button[data-toggle]");
+      if (t) {
+        try {
+          await updateDoc(doc(db, "coupons", t.dataset.toggle), { active: t.dataset.next === "true", updatedAt: serverTimestamp() });
+          toast(`Coupon ${t.dataset.toggle} updated.`);
+        } catch (err) { toast(err.message); }
+        return;
+      }
+      const d = e.target.closest("button[data-del-coupon]");
+      if (d) {
+        try {
+          await deleteDoc(doc(db, "coupons", d.dataset.delCoupon));
+          toast(`Deleted ${d.dataset.delCoupon}`);
+        } catch (err) { toast(err.message); }
+      }
+    };
+
+    $("publishAlertBtn").onclick = async () => {
+      const title = $("alertTitle").value.trim();
+      const message = $("alertMsg").value.trim();
+      if (!title || !message) return toast("Enter both title and message.");
+      try {
+        await setDoc(doc(collection(db, "announcements")), { title: title.slice(0, 120), message: message.slice(0, 1000), createdBy: ADMIN_EMAIL, createdAt: serverTimestamp() });
+        $("alertTitle").value = ""; $("alertMsg").value = "";
+        toast("Announcement published!");
+      } catch (err) { toast(err.message); }
+    };
+    function renderAlerts() {
+      $("alertsList").innerHTML = allAlerts.length ? allAlerts.map(a => `
+        <div class="item row between">
+          <div>
+            <strong>${esc(a.title)}</strong>
+            <div class="muted small">${esc(a.message)}</div>
+          </div>
+          <button class="btn btn-coral" data-del-alert="${esc(a.id)}">Delete</button>
+        </div>`).join("") : `<div class="muted">No announcements yet.</div>`;
+    }
+    $("alertsList").onclick = async (e) => {
+      const b = e.target.closest("button[data-del-alert]");
+      if (!b) return;
+      try {
+        await deleteDoc(doc(db, "announcements", b.dataset.delAlert));
+        toast("Announcement deleted.");
+      } catch (err) { toast(err.message); }
+    };
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
+        ["users", "gifts", "payments", "coupons", "alerts"].forEach(sec => {
+          $("tab-" + sec).classList.toggle("hidden", sec !== btn.dataset.tab);
+        });
+      };
+    });
+  </script>
+</body>
+</html>

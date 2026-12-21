@@ -1,0 +1,471 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'luckykumar222637@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function expectedPlanAmount(plan) {
+      return plan == 'STARTER' ? 199 : (plan == 'PRO' ? 499 : (plan == 'ULTRA' ? 999 : -1));
+    }
+
+    function expectedImageLimit(plan) {
+      return plan == 'FREE' ? 10 : (plan == 'STARTER' ? 50 : (plan == 'PRO' ? 200 : (plan == 'ULTRA' ? 500 : -1)));
+    }
+
+    function expectedVideoLimit(plan) {
+      return plan == 'FREE' ? 5 : (plan == 'STARTER' ? 10 : (plan == 'PRO' ? 25 : (plan == 'ULTRA' ? 50 : -1)));
+    }
+
+    function expectedChatLimit(plan) {
+      return plan == 'FREE' ? 100 : (plan == 'STARTER' ? 500 : (plan == 'PRO' ? 2000 : (plan == 'ULTRA' ? 10000 : -1)));
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 600)) &&
+             data.plan in ['FREE', 'STARTER', 'PRO', 'ULTRA'] &&
+             data.planStatus in ['active', 'gifted', 'expired'] &&
+             (!('giftedBy' in data) || (data.giftedBy is string && data.giftedBy.size() <= 200)) &&
+             (!('giftNote' in data) || (data.giftNote is string && data.giftNote.size() <= 300)) &&
+             (!('giftExpiresAt' in data) || (data.giftExpiresAt is string && data.giftExpiresAt.size() <= 40)) &&
+             (!('giftGrantId' in data) || (data.giftGrantId is string && data.giftGrantId.size() <= 128)) &&
+             data.imagesUsed is int && data.imagesUsed >= 0 && data.imagesUsed <= 100000 &&
+             data.imageLimit is int && data.imageLimit >= 0 && data.imageLimit <= 100000 &&
+             data.videosUsed is int && data.videosUsed >= 0 && data.videosUsed <= 100000 &&
+             data.videoLimit is int && data.videoLimit >= 0 && data.videoLimit <= 100000 &&
+             data.chatsUsed is int && data.chatsUsed >= 0 && data.chatsUsed <= 1000000 &&
+             data.chatLimit is int && data.chatLimit >= 0 && data.chatLimit <= 1000000 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.dailyClaimDate is string && data.dailyClaimDate.size() <= 20 &&
+             data.role in ['user', 'admin'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConversation(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.modelId is string && data.modelId.size() >= 1 && data.modelId.size() <= 80 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300 &&
+             data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.role in ['user', 'model'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 40000 &&
+             (!('attachmentLabel' in data) || (data.attachmentLabel is string && data.attachmentLabel.size() <= 200)) &&
+             (!('modelId' in data) || (data.modelId is string && data.modelId.size() <= 80)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidGeneratedImage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 2000 &&
+             data.style is string && data.style.size() >= 1 && data.style.size() <= 80 &&
+             data.aspectRatio is string && data.aspectRatio.size() >= 1 && data.aspectRatio.size() <= 20 &&
+             data.resolution is string && data.resolution.size() >= 1 && data.resolution.size() <= 20 &&
+             data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 40 &&
+             data.localPath is string && data.localPath.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCreditLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.kind in ['coin', 'image_credit', 'video_credit', 'gift', 'plan_upgrade'] &&
+             data.delta is int && data.delta >= -100000 && data.delta <= 1000000 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 240 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function discountedPlanAmount(plan, discountPercent) {
+      return expectedPlanAmount(plan) - int((expectedPlanAmount(plan) * discountPercent) / 100);
+    }
+
+    function isValidPaymentRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 200 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+             data.requestedPlan in ['STARTER', 'PRO', 'ULTRA'] &&
+             data.amountInr is int && data.amountInr >= 1 &&
+             (!('originalAmountInr' in data) || (data.originalAmountInr is int && data.originalAmountInr == expectedPlanAmount(data.requestedPlan))) &&
+             (!('couponCode' in data) || (data.couponCode is string && data.couponCode.size() >= 3 && data.couponCode.size() <= 32 && data.couponCode.matches('^[A-Z0-9_\\-]+$'))) &&
+             data.upiId is string && data.upiId == 'anurag.k008@ptyes' &&
+             data.utrNumber is string && data.utrNumber.size() >= 6 && data.utrNumber.size() <= 40 &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300)) &&
+             (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPaymentAmount(data) {
+      return !('couponCode' in data)
+        ? data.amountInr == expectedPlanAmount(data.requestedPlan)
+        : (exists(/databases/$(database)/documents/coupons/$(data.couponCode)) &&
+           get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.active == true &&
+           get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.usedCount < get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.maxUses &&
+           data.amountInr == discountedPlanAmount(
+             data.requestedPlan,
+             get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.discountPercent
+           ) &&
+           getAfter(/databases/$(database)/documents/coupons/$(data.couponCode)).data.usedCount == get(/databases/$(database)/documents/coupons/$(data.couponCode)).data.usedCount + 1);
+    }
+
+    function isValidCoupon(data) {
+      return data.code is string && data.code.size() >= 3 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9_\\-]+$') &&
+             data.discountPercent is int && data.discountPercent >= 1 && data.discountPercent <= 90 &&
+             data.maxUses is int && data.maxUses >= 1 && data.maxUses <= 100000 &&
+             data.usedCount is int && data.usedCount >= 0 && data.usedCount <= data.maxUses &&
+             data.active is bool &&
+             data.createdBy is string && data.createdBy.size() >= 3 && data.createdBy.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGiftGrant(data) {
+      return data.recipientEmail is string && data.recipientEmail.size() >= 3 && data.recipientEmail.size() <= 200 &&
+             (!('recipientUid' in data) || (data.recipientUid is string && data.recipientUid.size() <= 128)) &&
+             (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() <= 120)) &&
+             data.plan in ['STARTER', 'PRO', 'ULTRA'] &&
+             data.durationDays is int && data.durationDays >= 1 && data.durationDays <= 3650 &&
+             data.expiresAt is string && data.expiresAt.size() >= 4 && data.expiresAt.size() <= 40 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             data.giftedBy is string && data.giftedBy.size() >= 3 && data.giftedBy.size() <= 200 &&
+             data.status in ['pending', 'claimed', 'revoked'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
+             data.createdBy is string && data.createdBy.size() >= 3 && data.createdBy.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- COLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'displayName', 'plan', 'planStatus',
+                         'imagesUsed', 'imageLimit', 'videosUsed', 'videoLimit',
+                         'chatsUsed', 'chatLimit', 'coins', 'dailyClaimDate',
+                         'role', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'displayName', 'photoUrl', 'plan', 'planStatus',
+                         'giftedBy', 'giftNote', 'giftExpiresAt', 'giftGrantId',
+                         'imagesUsed', 'imageLimit', 'videosUsed', 'videoLimit',
+                         'chatsUsed', 'chatLimit', 'coins', 'dailyClaimDate',
+                         'role', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().plan == 'FREE' &&
+                       incoming().planStatus == 'active' &&
+                       incoming().role == 'user' &&
+                       incoming().imagesUsed == 0 &&
+                       incoming().imageLimit == 10 &&
+                       incoming().videosUsed == 0 &&
+                       incoming().videoLimit == 5 &&
+                       incoming().chatsUsed == 0 &&
+                       incoming().chatLimit == 100 &&
+                       incoming().coins == 50 &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Tier 1: Admin full control (upgrade plan, gift free subscription, adjust credits/limits)
+                         isAdmin() ||
+                         // Tier 2a: Owner profile edit
+                         (isOwner(userId) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt'])) ||
+                         // Tier 2b: Owner chat usage increment (enforces monthly limit)
+                         (isOwner(userId) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['chatsUsed', 'updatedAt']) &&
+                          incoming().chatsUsed == existing().chatsUsed + 1 &&
+                          incoming().chatsUsed <= existing().chatLimit) ||
+                         // Tier 2c: Owner image usage increment (enforces monthly limit)
+                         (isOwner(userId) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['imagesUsed', 'updatedAt']) &&
+                          incoming().imagesUsed == existing().imagesUsed + 1 &&
+                          incoming().imagesUsed <= existing().imageLimit) ||
+                         // Tier 2d: Owner video storyboard usage increment (enforces monthly limit)
+                         (isOwner(userId) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['videosUsed', 'updatedAt']) &&
+                          incoming().videosUsed == existing().videosUsed + 1 &&
+                          incoming().videosUsed <= existing().videoLimit) ||
+                         // Tier 2e: Owner daily virtual coin reward (+10 once per day)
+                         (isOwner(userId) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'dailyClaimDate', 'updatedAt']) &&
+                          incoming().dailyClaimDate != existing().dailyClaimDate &&
+                          incoming().coins == existing().coins + 10) ||
+                         // Tier 2f: Owner atomically claiming a verified admin-issued GiftGrant
+                         (isOwner(userId) &&
+                          request.auth.token.email_verified == true &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'plan', 'planStatus', 'imageLimit', 'videoLimit', 'chatLimit',
+                            'imagesUsed', 'videosUsed', 'chatsUsed',
+                            'giftedBy', 'giftNote', 'giftExpiresAt', 'giftGrantId', 'updatedAt'
+                          ]) &&
+                          'giftGrantId' in incoming() &&
+                          isValidId(incoming().giftGrantId) &&
+                          get(/databases/$(database)/documents/giftGrants/$(incoming().giftGrantId)).data.status == 'pending' &&
+                          get(/databases/$(database)/documents/giftGrants/$(incoming().giftGrantId)).data.recipientEmail == request.auth.token.email.lower() &&
+                          getAfter(/databases/$(database)/documents/giftGrants/$(incoming().giftGrantId)).data.status == 'claimed' &&
+                          incoming().plan == get(/databases/$(database)/documents/giftGrants/$(incoming().giftGrantId)).data.plan &&
+                          incoming().planStatus == 'gifted' &&
+                          incoming().imageLimit == expectedImageLimit(incoming().plan) &&
+                          incoming().videoLimit == expectedVideoLimit(incoming().plan) &&
+                          incoming().chatLimit == expectedChatLimit(incoming().plan) &&
+                          incoming().imagesUsed == 0 &&
+                          incoming().videosUsed == 0 &&
+                          incoming().chatsUsed == 0 &&
+                          incoming().giftedBy == get(/databases/$(database)/documents/giftGrants/$(incoming().giftGrantId)).data.giftedBy)
+                       );
+
+      allow delete: if isAdmin();
+
+      // --- Conversations subcollection ---
+      match /conversations/{convId} {
+        allow get: if isValidId(userId) && isValidId(convId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(convId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'modelId', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'modelId', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt']) &&
+                         isValidConversation(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(convId) &&
+                         isValidConversation(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'modelId', 'lastMessagePreview', 'messageCount', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(convId) && (isOwner(userId) || isAdmin());
+
+        // --- Messages subcollection ---
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(convId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+          allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+          allow create: if isOwner(userId) &&
+                           isValidId(userId) &&
+                           isValidId(convId) &&
+                           isValidId(messageId) &&
+                           incoming().userId == userId &&
+                           incoming().keys().hasAll(['userId', 'role', 'text', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'role', 'text', 'attachmentLabel', 'modelId', 'createdAt']) &&
+                           isValidChatMessage(incoming());
+
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(convId) && isValidId(messageId) && (isOwner(userId) || isAdmin());
+        }
+      }
+
+      // --- Generated Images history subcollection ---
+      match /generatedImages/{imageId} {
+        allow get: if isValidId(userId) && isValidId(imageId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(imageId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'prompt', 'style', 'aspectRatio', 'resolution', 'mode', 'localPath', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'prompt', 'style', 'aspectRatio', 'resolution', 'mode', 'localPath', 'createdAt']) &&
+                         isValidGeneratedImage(incoming());
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(imageId) && (isOwner(userId) || isAdmin());
+      }
+
+      // --- Credit & Coin Logs subcollection ---
+      match /creditLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+        allow create: if isValidId(userId) &&
+                         isValidId(logId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'kind', 'delta', 'reason', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'kind', 'delta', 'reason', 'createdAt']) &&
+                         isValidCreditLog(incoming());
+
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // --- Payment Verification Requests (UPI: anurag.k008@ptyes) ---
+    match /paymentRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       incoming().keys().hasAll([
+                         'userId', 'userEmail', 'userName', 'requestedPlan',
+                         'amountInr', 'upiId', 'utrNumber', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'userEmail', 'userName', 'requestedPlan',
+                         'amountInr', 'originalAmountInr', 'couponCode',
+                         'upiId', 'utrNumber', 'status', 'adminNote', 'reviewedBy',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPaymentRequest(incoming()) &&
+                       isValidPaymentAmount(incoming());
+
+      // Terminal state lock: once approved/rejected, no further updates allowed
+      allow update: if isAdmin() &&
+                       isValidId(requestId) &&
+                       existing().status == 'pending' &&
+                       isValidPaymentRequest(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().requestedPlan == existing().requestedPlan &&
+                       incoming().amountInr == existing().amountInr &&
+                       incoming().upiId == existing().upiId &&
+                       incoming().utrNumber == existing().utrNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'reviewedBy', 'updatedAt']) &&
+                       incoming().status in ['approved', 'rejected'];
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Free Subscription Gifts (Issued by Admin) ---
+    match /giftGrants/{giftId} {
+      allow get: if isValidId(giftId) && (
+        isAdmin() ||
+        (isSignedIn() && request.auth.token.email_verified == true && existing().recipientEmail == request.auth.token.email.lower())
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && request.auth.token.email_verified == true && resource.data.recipientEmail == request.auth.token.email.lower()
+      );
+
+      allow create: if isAdmin() &&
+                       isValidId(giftId) &&
+                       incoming().keys().hasAll(['recipientEmail', 'plan', 'durationDays', 'expiresAt', 'giftedBy', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['recipientEmail', 'recipientUid', 'recipientName', 'plan', 'durationDays', 'expiresAt', 'note', 'giftedBy', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidGiftGrant(incoming());
+
+      allow update: if isValidId(giftId) &&
+                       isValidGiftGrant(incoming()) &&
+                       incoming().recipientEmail == existing().recipientEmail &&
+                       incoming().plan == existing().plan &&
+                       incoming().durationDays == existing().durationDays &&
+                       incoming().giftedBy == existing().giftedBy &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (isSignedIn() &&
+                          request.auth.token.email_verified == true &&
+                          existing().status == 'pending' &&
+                          existing().recipientEmail == request.auth.token.email.lower() &&
+                          incoming().status == 'claimed' &&
+                          incoming().recipientUid == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'recipientUid', 'recipientName', 'updatedAt']))
+                       );
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Discount Coupons (Admin creates/manages; users can look up single code & increment usedCount) ---
+    match /coupons/{couponId} {
+      allow get: if isValidId(couponId) && isSignedIn();
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(couponId) &&
+                       incoming().code == couponId &&
+                       incoming().usedCount == 0 &&
+                       incoming().keys().hasAll(['code', 'discountPercent', 'maxUses', 'usedCount', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['code', 'discountPercent', 'maxUses', 'usedCount', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidCoupon(incoming());
+
+      allow update: if isValidId(couponId) &&
+                       isValidCoupon(incoming()) &&
+                       incoming().code == existing().code &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (isSignedIn() &&
+                          existing().active == true &&
+                          existing().usedCount < existing().maxUses &&
+                          incoming().usedCount == existing().usedCount + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'updatedAt']))
+                       );
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Admin Announcements ---
+    match /announcements/{announcementId} {
+      allow get, list: if isSignedIn();
+      allow create: if isAdmin() &&
+                       isValidId(announcementId) &&
+                       incoming().keys().hasAll(['title', 'message', 'createdBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'createdBy', 'createdAt']) &&
+                       isValidAnnouncement(incoming());
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+  }
+}
